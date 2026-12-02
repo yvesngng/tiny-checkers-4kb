@@ -7,14 +7,12 @@ for s in g:
   if 0<=x<8 and 0<=y<8:A[s][d]=x*4+(y>>1)
   x,y=r+2*a,f+2*b
   if 0<=x<8 and 0<=y<8:J[s][d]=x*4+(y>>1)
-V=(0,3,7,12,18,25,34,40);M=[];W=[];Z=[[0]*32 for _ in range(5)]
+V=(0,3,7,12,18,25,34,40);Z=[[0]*32 for _ in range(5)]
 for i in g:
- r=i>>2;f=(i&3)*2+(r&1);c=3-abs(f-3.5);M.append(V[r]+int(c)+(5 if r==0 else 0));W.append(int(c*2))
-for i in g:Z[3][i]=100+M[i];Z[4][i]=200+W[i];Z[1][i]=-100-M[31-i];Z[0][i]=-200-W[31-i]
-N=0;L=30000;I=10**9;T={};K=[0]*256
+ r=i>>2;f=(i&3)*2+(r&1);c=3-abs(f-3.5);e=int(c);w=int(2*c);Z[3][i]=100+V[r]+e+5*(r==0);Z[4][i]=200+w;Z[1][i]=-100-V[7-r]-e-5*(r==7);Z[0][i]=-200-w
+N=0;L=40000;I=10**9;T={};K=[0]*32
 def R(p):
- q=p.split();b=[0]*32
- for i,x in enumerate(q[0]):b[i]=(0,1,2,-1,-2)[".bBwW".index(x)]
+ q=p.split();b=[(0,1,2,-1,-2)[".bBwW".index(x)] for x in q[0]]
  return b,1 if q[1]=="b" else -1,int(q[2])
 def dr(p,s):return(0,1,2,3)if p*p>1 else(0,1)if s==1 else(2,3)
 def C(B,s,p,d,a,o):
@@ -43,7 +41,7 @@ def Do(B,v,s):
  for a,b in zip(v,v[1:]):
   if abs(b-a)>6:
    z=A[a][J[a].index(b)];c.append((z,B[z]));B[z]=0
- w=p==1 and v[-1]>=28 or p==-1 and v[-1]<4
+ w=p==1 and v[-1]>27 or p==-1 and v[-1]<4
  if w:p*=2
  B[v[-1]]=p;return c,w
 def Un(B,v,s,c,w):
@@ -52,10 +50,21 @@ def Un(B,v,s,c,w):
  B[v[0]]=p
  for z,q in c:B[z]=q
 def E(B):
- x=t=z=0
+ x=t=z=0;m=0
  for i,p in enumerate(B):
-  if p:x+=Z[p+2][i];t+=p*100;z+=1
- return x+t//3 if z<=10 else x
+  if p:
+   x+=Z[p+2][i];t+=p*100;z+=1
+   for j in dr(p,p):
+    y=A[i][j]
+    if y>=0 and not B[y]:m+=p//abs(p);break
+ x+=m*10
+ if z<=10:
+  x+=t//3
+  if 2 in B and -2 in B:
+   a=B.index(2);b=B.index(-2);d=abs((a>>2)-(b>>2))+abs((a&3)*2+((a>>2)&1)-(b&3)*2-((b>>2)&1))
+   if x>60:x+=(12-d)*7
+   elif x<-60:x-=(12-d)*7
+ return x
 def Q(B,s,a,b,pl,nc):
  global N;N+=1
  if N>L:raise TimeoutError
@@ -85,11 +94,11 @@ def F(B,s,dp,a,b,pl,nc):
  if nc<30:
   k=(tuple(B),s);e=T.get(k)
   if e:
-   if e[0]>=dp and(e[2]==0 or e[2]==1 and e[1]>=b or e[2]==2 and e[1]<=a):return e[1]
+   if e[0]>=dp and(e[2]==0 or(e[1]>=b if e[2]==1 else e[1]<=a)):return e[1]
    tm=e[3]
  v=G(B,s)
  if not v:return -100000+pl
- def ok(x):return-(x==tm)*1000-cp(x)*10*len(x)-(x==K[2*pl])*30-(x==K[2*pl+1])*20-((s==1 and x[-1]>=28 or s==-1 and x[-1]<4)*5)
+ def ok(x):return-(x==tm)*1000-cp(x)*10*len(x)-(x==K[2*pl])*30-(x==K[2*pl+1])*20
  v.sort(key=ok);bs=-I;bm=v[0];al=a
  for ix,x in enumerate(v):
   c,w=Do(B,x,s)
@@ -97,7 +106,7 @@ def F(B,s,dp,a,b,pl,nc):
    if ix==0:y=-F(B,-s,dp-1,-b,-al,pl+1,0 if cp(x) else nc+1)
    else:
     r=dp-1
-    if r>=3 and ix>=3 and not cp(x) and x!=K[2*pl] and x!=K[2*pl+1]:r-=1
+    if r>=3 and ix>=3 and not cp(x) and x not in K[2*pl:2*pl+2]:r-=1
     y=-F(B,-s,r,-al-1,-al,pl+1,0 if cp(x) else nc+1)
     if y>al:y=-F(B,-s,dp-1,-b,-al,pl+1,0 if cp(x) else nc+1)
   finally:Un(B,x,s,c,w)
@@ -117,24 +126,21 @@ def P(B,s,lg,nc):
  try:
   for dp in range(1,13):
    vb=-I;mb=None;al=-I
-   for x in lt:
+   for ix,x in enumerate(lt):
     c,w=Do(B,x,s)
     try:y=-F(B,-s,dp-1,-I,-al,1,0 if cp(x) else nc+1)
     finally:Un(B,x,s,c,w)
-    if y>vb:vb=y;mb=x
+    if y>vb:vb=y;mb=ix
     if y>al:al=y
-   if mb is not None:bs="".join("abcdefgh"[2*(t&3)+(t>>2&1)]+str((t>>2)+1) for t in mb)
+   if mb is not None:bs=lg[mb]
  except TimeoutError:pass
  return bs
 def Hh(c,p,b):
  c.request("POST",p,body=S.dumps(b))
  r=c.getresponse();d=r.read()
- if r.status!=200:raise RuntimeError(d[:80])
  return S.loads(d)
 if __name__=="__main__":
- u=os.environ["MAKEFUN_ENV_URL"];h=u.split("://",1)[-1].split("/",1)[0];c=H.HTTPConnection(h)
- while 1:
-  z=Hh(c,"/game",{})
-  if z["status"]=="done":break
+ c=H.HTTPConnection(os.environ["MAKEFUN_ENV_URL"].split("://",1)[-1].split("/",1)[0])
+ while(z:=Hh(c,"/game",{}))["status"]!="done":
   while z["status"]=="your_move":
    B,s,nc=R(z["position"]);z=Hh(c,"/move",{"game":z["game"],"move":P(B,s,z["legal_moves"],nc)})
